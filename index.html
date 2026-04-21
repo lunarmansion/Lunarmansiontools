@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>LMS &mdash; Producer Tools</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500;600&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #07090f;
+  --blue: #1a2a6c;
+  --mid-blue: #1e40af;
+  --red: #c0392b;
+  --red-bright: #e74c3c;
+  --white: #eef1f8;
+  --muted: #5a6480;
+  --card: rgba(255,255,255,0.03);
+  --border: rgba(255,255,255,0.07);
+  --glow: rgba(30,64,175,0.35);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; }
+body { background:var(--bg); color:var(--white); font-family:'DM Sans',sans-serif; min-height:100vh; overflow-x:hidden; }
+body::before {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background-image:
+    radial-gradient(1px 1px at 8% 15%, rgba(255,255,255,.55) 0%, transparent 100%),
+    radial-gradient(1px 1px at 22% 65%, rgba(255,255,255,.35) 0%, transparent 100%),
+    radial-gradient(1px 1px at 45% 8%, rgba(255,255,255,.45) 0%, transparent 100%),
+    radial-gradient(1px 1px at 67% 38%, rgba(255,255,255,.28) 0%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 82% 75%, rgba(255,255,255,.5) 0%, transparent 100%),
+    radial-gradient(1px 1px at 18% 82%, rgba(255,255,255,.35) 0%, transparent 100%),
+    radial-gradient(1px 1px at 92% 12%, rgba(255,255,255,.45) 0%, transparent 100%),
+    radial-gradient(1px 1px at 55% 55%, rgba(255,255,255,.2) 0%, transparent 100%),
+    radial-gradient(1px 1px at 35% 90%, rgba(255,255,255,.4) 0%, transparent 100%),
+    radial-gradient(1px 1px at 75% 28%, rgba(255,255,255,.3) 0%, transparent 100%);
+}
+nav {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:16px 24px; border-bottom:1px solid var(--border);
+  position:relative; z-index:10; backdrop-filter:blur(12px);
+  background:rgba(7,9,15,0.6);
+}
+.logo-name { font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:5px; line-height:1; }
+.logo-sub { font-size:9px; font-weight:300; color:var(--muted); letter-spacing:3.5px; text-transform:uppercase; }
+
+.hero { text-align:center; padding:48px 24px 36px; position:relative; z-index:1; }
+.hero-eyebrow { font-size:11px; font-weight:400; letter-spacing:4px; color:var(--red-bright); text-transform:uppercase; margin-bottom:14px; }
+.hero h1 { font-family:'Cormorant Garamond',serif; font-weight:300; font-size:clamp(40px,8vw,80px); letter-spacing:2px; line-height:1.05; margin-bottom:14px; }
+.hero h1 em { font-style:italic; color:rgba(255,255,255,0.45); }
+.hero p { font-size:13px; font-weight:300; color:var(--muted); max-width:380px; margin:0 auto; line-height:1.8; }
+
+.tabs { display:flex; justify-content:center; gap:2px; padding:0 16px 32px; position:relative; z-index:1; flex-wrap:wrap; }
+.tab-btn { font-size:10px; font-weight:500; letter-spacing:.6px; text-transform:uppercase; padding:9px 16px; background:transparent; border:1px solid var(--border); color:var(--muted); cursor:pointer; border-radius:2px; transition:all .2s; }
+.tab-btn:hover { color:var(--white); border-color:rgba(255,255,255,.18); }
+.tab-btn.active { background:var(--red); border-color:var(--red); color:white; }
+
+.tool-container { max-width:860px; margin:0 auto; padding:0 16px 80px; position:relative; z-index:1; }
+.tool-panel { display:none; animation:fadeIn .28s ease; }
+.tool-panel.active { display:block; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+.card { background:var(--card); border:1px solid var(--border); border-radius:3px; padding:32px 24px; backdrop-filter:blur(10px); }
+@media(min-width:600px){ .card { padding:44px 48px; } }
+.card-title { font-family:'Cormorant Garamond',serif; font-weight:400; font-size:32px; letter-spacing:1px; margin-bottom:6px; }
+.card-desc { font-size:13px; font-weight:300; color:var(--muted); margin-bottom:28px; line-height:1.6; }
+
+/* Upload zone */
+.upload-zone {
+  border:2px dashed rgba(255,255,255,.15); border-radius:6px;
+  padding:52px 20px; text-align:center; cursor:pointer;
+  transition:all .3s; position:relative; overflow:hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+.upload-zone:hover, .upload-zone.dragover {
+  border-color:var(--mid-blue); background:rgba(30,64,175,.08);
+}
+.upload-zone input[type="file"] {
+  position:absolute; inset:0; width:100%; height:100%;
+  opacity:0; cursor:pointer; font-size:16px;
+}
+.upload-icon { font-size:40px; margin-bottom:14px; }
+.upload-zone strong { font-size:16px; font-weight:500; display:block; margin-bottom:8px; }
+.upload-zone p { font-size:12px; font-weight:300; color:var(--muted); }
+.upload-zone .tap-hint { font-size:11px; color:var(--mid-blue); margin-top:10px; font-weight:500; letter-spacing:1px; }
+
+.analysis-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:24px; }
+.analysis-box { background:rgba(0,0,0,.25); border:1px solid var(--border); border-radius:3px; padding:22px 16px; text-align:center; }
+.analysis-box.primary { border-color:rgba(30,64,175,.4); background:rgba(30,64,175,.1); }
+.analysis-label { font-size:9px; font-weight:500; letter-spacing:3px; color:var(--muted); text-transform:uppercase; margin-bottom:8px; }
+.analysis-value { font-family:'Bebas Neue',sans-serif; font-size:52px; letter-spacing:2px; line-height:1; }
+.analysis-unit { font-size:9px; font-weight:400; letter-spacing:2px; color:var(--red-bright); margin-top:5px; text-transform:uppercase; }
+#waveform-canvas { width:100%; height:64px; border-radius:2px; background:rgba(0,0,0,.35); margin-top:20px; display:block; }
+
+.analyzing { text-align:center; padding:48px 20px; display:none; }
+.spin { width:36px; height:36px; border:2px solid var(--border); border-top-color:var(--red); border-radius:50%; animation:spin .75s linear infinite; margin:0 auto 16px; }
+@keyframes spin { to{transform:rotate(360deg)} }
+.analyzing p { font-size:11px; font-weight:300; letter-spacing:3px; color:var(--muted); text-transform:uppercase; }
+.analyzing .sub { font-size:10px; margin-top:8px; color:var(--muted); letter-spacing:1px; }
+
+.reset-btn { font-size:11px; font-weight:500; letter-spacing:2px; text-transform:uppercase; padding:10px 26px; background:transparent; border:1px solid var(--border); color:var(--muted); cursor:pointer; border-radius:2px; transition:all .2s; display:block; margin:18px auto 0; }
+.reset-btn:hover { color:var(--white); border-color:rgba(255,255,255,.25); }
+
+/* Tap BPM */
+.tap-btn { width:170px; height:170px; border-radius:50%; background:radial-gradient(circle,#1e40af 0%,#1a2a6c 100%); border:2px solid rgba(255,255,255,.12); color:white; font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:5px; cursor:pointer; display:block; margin:0 auto 32px; transition:all .1s; box-shadow:0 0 50px var(--glow); -webkit-tap-highlight-color:transparent; }
+.tap-btn:active { transform:scale(.93); box-shadow:0 0 70px rgba(30,64,175,.6); }
+.tap-result { text-align:center; }
+.tap-bpm { font-family:'Cormorant Garamond',serif; font-weight:300; font-size:80px; line-height:1; }
+.tap-label { font-size:10px; font-weight:500; letter-spacing:4px; color:var(--red-bright); text-transform:uppercase; margin-bottom:6px; }
+.tap-count { font-size:12px; font-weight:300; color:var(--muted); margin-top:10px; }
+
+/* Harmonic Mixing */
+.key-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:24px; }
+@media(min-width:480px){ .key-grid { grid-template-columns:repeat(6,1fr); } }
+.key-btn { padding:11px 4px; border-radius:2px; background:var(--card); border:1px solid var(--border); color:var(--muted); font-size:11px; font-weight:500; cursor:pointer; text-align:center; transition:all .18s; }
+.key-btn:hover, .key-btn:active { border-color:var(--mid-blue); color:var(--white); background:rgba(30,64,175,.15); }
+.key-btn.selected { background:var(--mid-blue); border-color:var(--mid-blue); color:white; }
+.camelot-result { margin-top:16px; padding:24px; background:rgba(0,0,0,.22); border:1px solid var(--border); border-radius:3px; }
+.clabel { font-size:9px; font-weight:500; letter-spacing:3px; color:var(--muted); text-transform:uppercase; margin:16px 0 8px; }
+.clabel:first-child { margin-top:0; }
+.ctags { display:flex; flex-wrap:wrap; gap:7px; }
+.ctag { padding:5px 14px; border-radius:2px; font-size:12px; font-weight:500; }
+.ctag.match { background:rgba(30,64,175,.3); border:1px solid rgba(30,64,175,.6); }
+.ctag.energy { background:rgba(192,57,43,.25); border:1px solid rgba(192,57,43,.55); }
+.ctag.boost { background:rgba(255,255,255,.04); border:1px solid var(--border); }
+
+/* Metronome */
+.metro-controls { text-align:center; }
+.metro-bpm-display { font-family:'Cormorant Garamond',serif; font-weight:300; font-size:96px; line-height:1; margin-bottom:4px; transition:color .08s; }
+.metro-bpm-display.beat { color:var(--red-bright); }
+.metro-unit { font-size:10px; font-weight:500; letter-spacing:4px; color:var(--muted); text-transform:uppercase; margin-bottom:16px; }
+input[type="range"] { width:100%; margin:10px 0 20px; accent-color:var(--red); height:3px; }
+.time-sig-grid { display:flex; gap:6px; justify-content:center; margin:0 0 20px; flex-wrap:wrap; }
+.sig-btn { padding:8px 16px; background:transparent; border:1px solid var(--border); color:var(--muted); font-size:12px; font-weight:500; cursor:pointer; border-radius:2px; transition:all .18s; }
+.sig-btn.active { background:rgba(192,57,43,.25); border-color:var(--red); color:var(--white); }
+.beat-indicators { display:flex; gap:10px; justify-content:center; margin:0 0 24px; flex-wrap:wrap; }
+.beat-dot { width:12px; height:12px; border-radius:50%; background:var(--border); border:2px solid rgba(255,255,255,.08); transition:all .08s; }
+.beat-dot.active { background:var(--red-bright); box-shadow:0 0 10px var(--red-bright); }
+.beat-dot.downbeat.active { background:white; box-shadow:0 0 14px white; }
+.metro-btn { padding:12px 36px; background:transparent; border:1px solid var(--mid-blue); color:var(--white); font-size:13px; font-weight:500; letter-spacing:3px; text-transform:uppercase; cursor:pointer; border-radius:2px; transition:all .18s; margin:4px; }
+.metro-btn:hover, .metro-btn.active { background:var(--mid-blue); }
+.bpm-adj { display:flex; gap:6px; justify-content:center; margin-top:12px; flex-wrap:wrap; }
+
+/* Freq table */
+.freq-table { width:100%; border-collapse:collapse; font-size:12px; }
+.freq-table th { text-align:left; padding:10px 12px; color:var(--muted); font-size:9px; font-weight:500; letter-spacing:2.5px; text-transform:uppercase; border-bottom:1px solid var(--border); }
+.freq-table td { padding:11px 12px; border-bottom:1px solid rgba(255,255,255,.03); color:var(--white); font-weight:400; vertical-align:top; }
+.freq-table tr:hover td { background:rgba(255,255,255,.02); }
+.freq-range { color:var(--red-bright); font-weight:600; font-size:11px; }
+.freq-bar { height:4px; background:var(--border); border-radius:2px; overflow:hidden; width:70px; margin-top:4px; }
+.freq-bar-fill { height:100%; background:linear-gradient(90deg,var(--mid-blue),var(--red)); border-radius:2px; }
+
+/* Loudness */
+.loudness-controls { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:24px; }
+.input-group label { font-size:9px; font-weight:500; letter-spacing:3px; color:var(--muted); display:block; margin-bottom:7px; text-transform:uppercase; }
+.input-group input, .input-group select { width:100%; background:rgba(0,0,0,.35); border:1px solid var(--border); color:var(--white); padding:11px 14px; font-size:14px; font-weight:400; border-radius:2px; outline:none; font-family:'DM Sans',sans-serif; transition:border-color .18s; -webkit-appearance:none; }
+.input-group input:focus, .input-group select:focus { border-color:var(--mid-blue); }
+.input-group select option { background:#131621; }
+.calc-btn { width:100%; padding:14px; background:var(--red); border:none; color:white; font-family:'Bebas Neue',sans-serif; font-size:17px; letter-spacing:4px; cursor:pointer; border-radius:2px; transition:all .18s; margin-bottom:20px; }
+.calc-btn:hover { background:var(--red-bright); }
+.result-row { display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid rgba(255,255,255,.04); font-size:13px; }
+.result-row:last-child { border-bottom:none; }
+.result-key { color:var(--muted); font-weight:300; }
+.result-val { color:var(--white); font-weight:500; }
+.result-val.good { color:#4ade80; }
+.result-val.warn { color:#facc15; }
+.result-val.bad { color:var(--red-bright); }
+
+footer { text-align:center; padding:28px 16px; border-top:1px solid var(--border); position:relative; z-index:1; }
+footer p { font-size:11px; font-weight:300; color:var(--muted); letter-spacing:2px; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div>
+    <div class="logo-name">LMS</div>
+    <div class="logo-sub">Producer Tools</div>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-eyebrow">Producer Suite</div>
+  <h1>LMS <em>Tools</em></h1>
+  <p>Key detection, BPM analysis, metronome, frequency reference &mdash; all in one place.</p>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('analyzer')">Audio Analyzer</button>
+  <button class="tab-btn" onclick="showTab('tap')">BPM Tap</button>
+  <button class="tab-btn" onclick="showTab('key')">Harmonic Mixing</button>
+  <button class="tab-btn" onclick="showTab('metro')">Metronome</button>
+  <button class="tab-btn" onclick="showTab('freq')">Freq Reference</button>
+  <button class="tab-btn" onclick="showTab('loudness')">Loudness</button>
+</div>
+
+<div class="tool-container">
+
+  <!-- ANALYZER -->
+  <div class="tool-panel active" id="panel-analyzer">
+    <div class="card">
+      <div class="card-title">Audio Analyzer</div>
+      <div class="card-desc">Upload any audio file &mdash; detects BPM and musical key accurately</div>
+
+      <div id="upload-area">
+        <div class="upload-zone" id="upload-zone">
+          <input type="file" id="audio-input" accept="*/*">
+          <div class="upload-icon">&#127925;</div>
+          <strong>Tap to upload audio</strong>
+          <p>MP3 &middot; WAV &middot; FLAC &middot; AIFF &middot; M4A &middot; OGG</p>
+          <div class="tap-hint">Works on phone &amp; desktop</div>
+        </div>
+      </div>
+
+      <div class="analyzing" id="analyzing">
+        <div class="spin"></div>
+        <p>Analyzing</p>
+        <div class="sub">This may take 10&ndash;30 seconds for longer tracks</div>
+      </div>
+
+      <div id="analysis-results" style="display:none;">
+        <canvas id="waveform-canvas" height="64"></canvas>
+        <div class="analysis-grid">
+          <div class="analysis-box primary">
+            <div class="analysis-label">BPM</div>
+            <div class="analysis-value" id="result-bpm">--</div>
+            <div class="analysis-unit">Beats Per Minute</div>
+          </div>
+          <div class="analysis-box primary">
+            <div class="analysis-label">Key</div>
+            <div class="analysis-value" id="result-key" style="font-size:32px;padding-top:12px;">--</div>
+            <div class="analysis-unit">Musical Key</div>
+          </div>
+          <div class="analysis-box">
+            <div class="analysis-label">Duration</div>
+            <div class="analysis-value" id="result-dur">--</div>
+            <div class="analysis-unit">Min : Sec</div>
+          </div>
+          <div class="analysis-box">
+            <div class="analysis-label">Camelot</div>
+            <div class="analysis-value" id="result-camelot" style="font-size:40px;padding-top:8px;">--</div>
+            <div class="analysis-unit">Wheel Position</div>
+          </div>
+        </div>
+        <button class="reset-btn" onclick="resetAnalyzer()">Analyze Another File</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAP BPM -->
+  <div class="tool-panel" id="panel-tap">
+    <div class="card">
+      <div class="card-title">BPM Tap</div>
+      <div class="card-desc">Tap the button to the beat of any song</div>
+      <button class="tap-btn" id="tap-btn" onclick="tapBeat()">TAP</button>
+      <div class="tap-result">
+        <div class="tap-label">BPM</div>
+        <div class="tap-bpm" id="tap-bpm">--</div>
+        <div class="tap-count" id="tap-count">Tap at least 4 times for accuracy</div>
+      </div>
+      <button class="reset-btn" onclick="resetTap()">Reset</button>
+    </div>
+  </div>
+
+  <!-- HARMONIC MIXING -->
+  <div class="tool-panel" id="panel-key">
+    <div class="card">
+      <div class="card-title">Harmonic Mixing</div>
+      <div class="card-desc">Select a key to find compatible matches using the Camelot Wheel</div>
+      <div class="key-grid" id="key-grid"></div>
+      <div class="camelot-result" id="camelot-result" style="display:none;"><div id="camelot-tags"></div></div>
+    </div>
+  </div>
+
+  <!-- METRONOME -->
+  <div class="tool-panel" id="panel-metro">
+    <div class="card">
+      <div class="card-title">Metronome</div>
+      <div class="card-desc">Click track for sessions and practice</div>
+      <div class="metro-controls">
+        <div class="metro-bpm-display" id="metro-display">120</div>
+        <div class="metro-unit">BPM</div>
+        <input type="range" id="metro-slider" min="40" max="240" value="120" oninput="updateMetroBpm(this.value)">
+        <div class="time-sig-grid">
+          <button class="sig-btn active" onclick="setTimeSig(4,this)">4/4</button>
+          <button class="sig-btn" onclick="setTimeSig(3,this)">3/4</button>
+          <button class="sig-btn" onclick="setTimeSig(6,this)">6/8</button>
+          <button class="sig-btn" onclick="setTimeSig(2,this)">2/4</button>
+          <button class="sig-btn" onclick="setTimeSig(5,this)">5/4</button>
+        </div>
+        <div class="beat-indicators" id="beat-indicators"></div>
+        <div><button class="metro-btn" id="metro-start" onclick="toggleMetro()">Start</button></div>
+        <div class="bpm-adj">
+          <button class="metro-btn" onclick="changeMetroBpm(-5)" style="padding:10px 16px;font-size:12px;">-5</button>
+          <button class="metro-btn" onclick="changeMetroBpm(-1)" style="padding:10px 16px;font-size:12px;">-1</button>
+          <button class="metro-btn" onclick="changeMetroBpm(1)" style="padding:10px 16px;font-size:12px;">+1</button>
+          <button class="metro-btn" onclick="changeMetroBpm(5)" style="padding:10px 16px;font-size:12px;">+5</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FREQ REFERENCE -->
+  <div class="tool-panel" id="panel-freq">
+    <div class="card">
+      <div class="card-title">Frequency Reference</div>
+      <div class="card-desc">EQ cheat sheet for mixing and mastering</div>
+      <div style="overflow-x:auto;">
+        <table class="freq-table">
+          <thead><tr><th>Band</th><th>Frequency</th><th>Character</th><th>Tip</th><th></th></tr></thead>
+          <tbody id="freq-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOUDNESS -->
+  <div class="tool-panel" id="panel-loudness">
+    <div class="card">
+      <div class="card-title">Loudness Calculator</div>
+      <div class="card-desc">Check your levels against streaming platform targets</div>
+      <div class="loudness-controls">
+        <div class="input-group"><label>Integrated LUFS</label><input type="number" id="lufs-input" value="-14" step="0.1"></div>
+        <div class="input-group"><label>True Peak (dBTP)</label><input type="number" id="tp-input" value="-1.0" step="0.1"></div>
+        <div class="input-group"><label>Loudness Range (LU)</label><input type="number" id="lra-input" value="8" step="0.5"></div>
+        <div class="input-group"><label>Platform</label>
+          <select id="platform-select">
+            <option value="spotify">Spotify</option>
+            <option value="apple">Apple Music</option>
+            <option value="youtube">YouTube</option>
+            <option value="tidal">Tidal</option>
+            <option value="soundcloud">SoundCloud</option>
+            <option value="amazon">Amazon Music</option>
+          </select>
+        </div>
+      </div>
+      <button class="calc-btn" onclick="calcLoudness()">Analyze Loudness</button>
+      <div id="loudness-results"></div>
+    </div>
+  </div>
+
+</div>
+
+<footer><p>LMS &mdash; Producer Tools</p></footer>
+
+<script>
+// ── Tab Navigation ──────────────────────────────────────────────────────────
+function showTab(id) {
+  document.querySelectorAll('.tool-panel').forEach(function(p){ p.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+  document.getElementById('panel-' + id).classList.add('active');
+  var m = {analyzer:0,tap:1,key:2,metro:3,freq:4,loudness:5};
+  if (m[id] !== undefined) document.querySelectorAll('.tab-btn')[m[id]].classList.add('active');
+}
+
+// ── Camelot Data ────────────────────────────────────────────────────────────
+var CD = {
+  'C Major':{code:'8B',m:['8B','7B','9B','8A'],e:'9B',b:'4B'},
+  'G Major':{code:'9B',m:['9B','8B','10B','9A'],e:'10B',b:'5B'},
+  'D Major':{code:'10B',m:['10B','9B','11B','10A'],e:'11B',b:'6B'},
+  'A Major':{code:'11B',m:['11B','10B','12B','11A'],e:'12B',b:'7B'},
+  'E Major':{code:'12B',m:['12B','11B','1B','12A'],e:'1B',b:'8B'},
+  'B Major':{code:'1B',m:['1B','12B','2B','1A'],e:'2B',b:'9B'},
+  'F# Major':{code:'2B',m:['2B','1B','3B','2A'],e:'3B',b:'10B'},
+  'C# Major':{code:'3B',m:['3B','2B','4B','3A'],e:'4B',b:'11B'},
+  'Ab Major':{code:'4B',m:['4B','3B','5B','4A'],e:'5B',b:'12B'},
+  'Eb Major':{code:'5B',m:['5B','4B','6B','5A'],e:'6B',b:'1B'},
+  'Bb Major':{code:'6B',m:['6B','5B','7B','6A'],e:'7B',b:'2B'},
+  'F Major':{code:'7B',m:['7B','6B','8B','7A'],e:'8B',b:'3B'},
+  'A Minor':{code:'8A',m:['8A','7A','9A','8B'],e:'9A',b:'4A'},
+  'E Minor':{code:'9A',m:['9A','8A','10A','9B'],e:'10A',b:'5A'},
+  'B Minor':{code:'10A',m:['10A','9A','11A','10B'],e:'11A',b:'6A'},
+  'F# Minor':{code:'11A',m:['11A','10A','12A','11B'],e:'12A',b:'7A'},
+  'C# Minor':{code:'12A',m:['12A','11A','1A','12B'],e:'1A',b:'8A'},
+  'Ab Minor':{code:'1A',m:['1A','12A','2A','1B'],e:'2A',b:'9A'},
+  'Eb Minor':{code:'2A',m:['2A','1A','3A','2B'],e:'3A',b:'10A'},
+  'Bb Minor':{code:'3A',m:['3A','2A','4A','3B'],e:'4A',b:'11A'},
+  'F Minor':{code:'4A',m:['4A','3A','5A','4B'],e:'5A',b:'12A'},
+  'C Minor':{code:'5A',m:['5A','4A','6A','5B'],e:'6A',b:'1A'},
+  'G Minor':{code:'6A',m:['6A','5A','7A','6B'],e:'7A',b:'2A'},
+  'D Minor':{code:'7A',m:['7A','6A','8A','7B'],e:'8A',b:'3A'}
+};
+
+// ── Audio Analyzer ──────────────────────────────────────────────────────────
+var audioInput = document.getElementById('audio-input');
+
+audioInput.addEventListener('change', function(e) {
+  var f = e.target.files[0];
+  if (f) analyzeFile(f);
+});
+
+var uploadZone = document.getElementById('upload-zone');
+uploadZone.addEventListener('dragover', function(e){ e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', function(){ uploadZone.classList.remove('dragover'); });
+uploadZone.addEventListener('drop', function(e){
+  e.preventDefault(); uploadZone.classList.remove('dragover');
+  var f = e.dataTransfer.files[0];
+  if (f) analyzeFile(f);
+});
+
+function resetAnalyzer() {
+  document.getElementById('analysis-results').style.display = 'none';
+  document.getElementById('upload-area').style.display = 'block';
+  audioInput.value = '';
+}
+
+function formatDuration(secs) {
+  var m = Math.floor(secs / 60);
+  var s = Math.floor(secs % 60);
+  return m + ':' + (s < 10 ? '0' : '') + s;
+}
+
+async function analyzeFile(file) {
+  document.getElementById('upload-area').style.display = 'none';
+  document.getElementById('analyzing').style.display = 'block';
+  document.getElementById('analysis-results').style.display = 'none';
+
+  // Draw waveform from Web Audio API while backend analyzes
+  try {
+    var ctx = new (window.AudioContext || window.webkitAudioContext)();
+    var ab = await file.arrayBuffer();
+    var buf = await ctx.decodeAudioData(ab.slice(0));
+    drawWaveform(buf);
+  } catch(e) {}
+
+  // Send to backend for accurate analysis
+  var formData = new FormData();
+  formData.append('file', file);
+
+  try {
+    var resp = await fetch('/analyze', { method: 'POST', body: formData });
+    var data = await resp.json();
+
+    if (data.error) throw new Error(data.error);
+
+    document.getElementById('result-bpm').textContent = data.bpm;
+    document.getElementById('result-key').textContent = data.key;
+    document.getElementById('result-dur').textContent = formatDuration(data.duration);
+    document.getElementById('result-camelot').textContent = data.camelot || '--';
+
+    document.getElementById('analyzing').style.display = 'none';
+    document.getElementById('analysis-results').style.display = 'block';
+  } catch(err) {
+    document.getElementById('analyzing').style.display = 'none';
+    document.getElementById('upload-area').style.display = 'block';
+    alert('Analysis failed: ' + err.message + '\n\nPlease try a different file format.');
+  }
+}
+
+function drawWaveform(buf) {
+  var cv = document.getElementById('waveform-canvas');
+  var ct = cv.getContext('2d');
+  var data = buf.getChannelData(0);
+  cv.width = cv.clientWidth || 800;
+  var step = Math.ceil(data.length / cv.width);
+  var amp = cv.height / 2;
+  ct.fillStyle = 'rgba(0,0,0,.35)';
+  ct.fillRect(0, 0, cv.width, cv.height);
+  var g = ct.createLinearGradient(0, 0, cv.width, 0);
+  g.addColorStop(0, '#1e40af');
+  g.addColorStop(0.5, '#c0392b');
+  g.addColorStop(1, '#1e40af');
+  ct.strokeStyle = g;
+  ct.lineWidth = 1;
+  ct.beginPath();
+  for (var i = 0; i < cv.width; i++) {
+    var mn = 1, mx = -1;
+    for (var j = 0; j < step; j++) {
+      var v = data[i * step + j] || 0;
+      if (v < mn) mn = v;
+      if (v > mx) mx = v;
+    }
+    ct.moveTo(i, (1 + mn) * amp);
+    ct.lineTo(i, (1 + mx) * amp);
+  }
+  ct.stroke();
+}
+
+// ── BPM Tap ─────────────────────────────────────────────────────────────────
+var tapTimes = [];
+function tapBeat() {
+  var now = Date.now();
+  tapTimes.push(now);
+  if (tapTimes.length > 8) tapTimes.shift();
+  if (tapTimes.length >= 2) {
+    var iv = [];
+    for (var i = 1; i < tapTimes.length; i++) iv.push(tapTimes[i] - tapTimes[i-1]);
+    var avg = iv.reduce(function(a,b){return a+b;}) / iv.length;
+    document.getElementById('tap-bpm').textContent = Math.round(60000 / avg);
+    document.getElementById('tap-count').textContent = 'Based on ' + tapTimes.length + ' taps';
+  }
+}
+function resetTap() {
+  tapTimes = [];
+  document.getElementById('tap-bpm').textContent = '--';
+  document.getElementById('tap-count').textContent = 'Tap at least 4 times for accuracy';
+}
+document.addEventListener('keydown', function(e) {
+  if (e.code === 'Space' && document.getElementById('panel-tap').classList.contains('active')) {
+    e.preventDefault(); tapBeat();
+  }
+});
+
+// ── Harmonic Mixing ─────────────────────────────────────────────────────────
+var kg = document.getElementById('key-grid');
+Object.keys(CD).forEach(function(key) {
+  var btn = document.createElement('button');
+  btn.className = 'key-btn';
+  btn.textContent = key.replace(' Major','').replace(' Minor','m');
+  btn.title = key;
+  btn.onclick = function(){ selectKey(key, btn); };
+  kg.appendChild(btn);
+});
+
+function selectKey(key, btn) {
+  document.querySelectorAll('.key-btn').forEach(function(b){ b.classList.remove('selected'); });
+  btn.classList.add('selected');
+  var d = CD[key];
+  document.getElementById('camelot-tags').innerHTML =
+    '<div class="clabel">Same &amp; Adjacent Keys</div>' +
+    '<div class="ctags">' + d.m.map(function(c){ return '<span class="ctag match">'+c+'</span>'; }).join('') + '</div>' +
+    '<div class="clabel">Energy Boost (+1 semitone)</div>' +
+    '<div class="ctags"><span class="ctag energy">' + d.e + '</span></div>' +
+    '<div class="clabel">Relative Key</div>' +
+    '<div class="ctags"><span class="ctag boost">' + d.b + '</span></div>' +
+    '<div style="margin-top:16px;font-size:12px;font-weight:300;color:var(--muted)">' + key + ' = Camelot <strong style="color:var(--white)">' + d.code + '</strong></div>';
+  document.getElementById('camelot-result').style.display = 'block';
+}
+
+// ── Metronome ───────────────────────────────────────────────────────────────
+var mr=false, mi=null, mb=120, ts=4, cb=0, ac2=null;
+function updateMetroBpm(v) {
+  mb = parseInt(v);
+  document.getElementById('metro-display').textContent = mb;
+  if (mr) { clearInterval(mi); startMetro(); }
+}
+function changeMetroBpm(d) {
+  mb = Math.max(40, Math.min(240, mb + d));
+  document.getElementById('metro-slider').value = mb;
+  document.getElementById('metro-display').textContent = mb;
+  if (mr) { clearInterval(mi); startMetro(); }
+}
+function setTimeSig(n, el) {
+  ts = n; cb = 0;
+  document.querySelectorAll('.sig-btn').forEach(function(b){ b.classList.remove('active'); });
+  if (el) el.classList.add('active');
+  buildBeats();
+}
+function buildBeats() {
+  var el = document.getElementById('beat-indicators');
+  el.innerHTML = '';
+  for (var i = 0; i < ts; i++) {
+    var d = document.createElement('div');
+    d.className = 'beat-dot' + (i === 0 ? ' downbeat' : '');
+    d.id = 'beat-' + i;
+    el.appendChild(d);
+  }
+}
+buildBeats();
+function toggleMetro() {
+  if (mr) {
+    clearInterval(mi); mr = false;
+    document.getElementById('metro-start').textContent = 'Start';
+    document.getElementById('metro-start').classList.remove('active');
+    document.querySelectorAll('.beat-dot').forEach(function(d){ d.classList.remove('active'); });
+  } else {
+    if (!ac2) ac2 = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac2.state === 'suspended') ac2.resume();
+    mr = true;
+    document.getElementById('metro-start').textContent = 'Stop';
+    document.getElementById('metro-start').classList.add('active');
+    cb = 0; startMetro();
+  }
+}
+function startMetro() {
+  var ms = (60 / mb) * 1000;
+  tick();
+  mi = setInterval(tick, ms);
+}
+function tick() {
+  playClick(cb === 0);
+  document.querySelectorAll('.beat-dot').forEach(function(d, i){ d.classList.toggle('active', i === cb); });
+  var dp = document.getElementById('metro-display');
+  dp.classList.add('beat');
+  setTimeout(function(){ dp.classList.remove('beat'); }, 80);
+  cb = (cb + 1) % ts;
+}
+function playClick(accent) {
+  if (!ac2) return;
+  var o = ac2.createOscillator(), g = ac2.createGain();
+  o.connect(g); g.connect(ac2.destination);
+  o.frequency.value = accent ? 1000 : 600;
+  g.gain.setValueAtTime(accent ? 0.5 : 0.3, ac2.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, ac2.currentTime + 0.08);
+  o.start(ac2.currentTime); o.stop(ac2.currentTime + 0.08);
+}
+
+// ── Frequency Reference ─────────────────────────────────────────────────────
+var FD = [
+  {range:'Sub Bass',hz:'20-60 Hz',char:'Physical rumble, felt more than heard',tip:'Cut below 30 Hz; boost 40-60 Hz for heavy 808s',pct:5},
+  {range:'Bass',hz:'60-250 Hz',char:'Warmth, body, and weight',tip:'Kick and bass live here; high-pass other elements',pct:18},
+  {range:'Low Mids',hz:'250-500 Hz',char:'Boxiness, mud, or fullness',tip:'Cut 300-400 Hz to clean congestion',pct:30},
+  {range:'Mids',hz:'500 Hz-2 kHz',char:'Presence, nasality, attack',tip:'Vocals sit here; 1 kHz sounds honky if over-boosted',pct:50},
+  {range:'Upper Mids',hz:'2-4 kHz',char:'Harshness, clarity, bite',tip:'De-ess at 3-5 kHz; add bite to guitars and synths',pct:68},
+  {range:'Presence',hz:'4-6 kHz',char:'Definition, intelligibility',tip:'Critical for vocal clarity',pct:80},
+  {range:'Brilliance',hz:'6-12 kHz',char:'Air, sheen, sibilance',tip:'Hi-hat sheen; boost 8-10 kHz for air on mix bus',pct:90},
+  {range:'Air',hz:'12-20 kHz',char:'Sparkle, openness',tip:'Subtle high shelf adds openness; easy to overdo',pct:98}
+];
+var tb = document.getElementById('freq-table-body');
+FD.forEach(function(f) {
+  tb.innerHTML += '<tr><td style="font-weight:500">' + f.range + '</td><td class="freq-range">' + f.hz + '</td><td style="color:var(--muted);font-size:11px">' + f.char + '</td><td style="color:var(--muted);font-size:11px">' + f.tip + '</td><td><div class="freq-bar"><div class="freq-bar-fill" style="width:' + f.pct + '%"></div></div></td></tr>';
+});
+
+// ── Loudness Calculator ─────────────────────────────────────────────────────
+var PL = {
+  spotify:{lufs:-14,tp:-1,name:'Spotify'},
+  apple:{lufs:-16,tp:-1,name:'Apple Music'},
+  youtube:{lufs:-14,tp:-1,name:'YouTube'},
+  tidal:{lufs:-14,tp:-1,name:'Tidal'},
+  soundcloud:{lufs:-14,tp:-1,name:'SoundCloud'},
+  amazon:{lufs:-14,tp:-2,name:'Amazon Music'}
+};
+function calcLoudness() {
+  var lufs = parseFloat(document.getElementById('lufs-input').value);
+  var tp = parseFloat(document.getElementById('tp-input').value);
+  var lra = parseFloat(document.getElementById('lra-input').value);
+  var p = PL[document.getElementById('platform-select').value];
+  var diff = lufs - p.lufs;
+  var tpOk = tp <= p.tp;
+  var lraOk = lra >= 4 && lra <= 20;
+  var act, cls;
+  if (Math.abs(diff) < 0.5) { act = 'Optimal for this platform'; cls = 'good'; }
+  else if (diff > 0) { act = 'Will be turned down ~' + Math.abs(diff).toFixed(1) + ' dB'; cls = 'warn'; }
+  else { act = 'Below target - may sound quiet'; cls = 'warn'; }
+  document.getElementById('loudness-results').innerHTML =
+    '<div style="background:rgba(0,0,0,.22);border:1px solid var(--border);border-radius:3px;padding:20px">' +
+    '<div class="result-row"><span class="result-key">Platform Target</span><span class="result-val">' + p.lufs + ' LUFS</span></div>' +
+    '<div class="result-row"><span class="result-key">Your Level</span><span class="result-val">' + lufs + ' LUFS</span></div>' +
+    '<div class="result-row"><span class="result-key">Difference</span><span class="result-val ' + cls + '">' + (diff>0?'+':'') + diff.toFixed(1) + ' dB</span></div>' +
+    '<div class="result-row"><span class="result-key">Streaming Action</span><span class="result-val ' + cls + '">' + act + '</span></div>' +
+    '<div class="result-row"><span class="result-key">True Peak</span><span class="result-val ' + (tpOk?'good':'bad') + '">' + tp + ' dBTP - ' + (tpOk?'Within limit':'Exceeds '+p.tp+' dBTP') + '</span></div>' +
+    '<div class="result-row"><span class="result-key">Loudness Range</span><span class="result-val ' + (lraOk?'good':'warn') + '">' + lra + ' LU - ' + (lraOk?'Good dynamics':'Review dynamics') + '</span></div>' +
+    '</div>';
+}
+</script>
+</body>
+</html>
